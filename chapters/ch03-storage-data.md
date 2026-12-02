@@ -10,6 +10,7 @@
 
 ### Q1 实例里有哪些目录？分别放什么？
 **A**：
+
 | 名称 | 路径 | 默认大小 | 性能 | 用途 |
 |---|---|---|---|---|
 | 系统盘 | `/`（特殊目录除外） | 30GB | 本地盘快 | 系统依赖、Python 包、代码等小容量数据；关机保留；**保存镜像会包含** |
@@ -21,6 +22,7 @@ JupyterLab 的工作目录是 `/root`，所以能直接看到 `autodl-tmp`、`au
 
 ### Q2 上传数据有哪几种方式？怎么选？
 **A**：
+
 1. **公网网盘（强烈推荐）**：阿里云盘、夸克网盘、百度网盘、OSS；实例 ↔ 网盘直接传，速度快且稳定，不受本地网络影响。
 2. **JupyterLab 上传**：简单，但**只支持文件，不支持文件夹**。
 3. **SCP 命令**：支持文件和文件夹，命令行，需要本地有 SSH 客户端；小文件多时慢。
@@ -32,12 +34,14 @@ JupyterLab 的工作目录是 `/root`，所以能直接看到 `autodl-tmp`、`au
 
 ### Q3 公网网盘怎么用？
 **A**：实例开机后，快捷工具列 →「AutoPanel」→「公网网盘」。
+
 1. **设置独立访问密码**：后续授权的网盘信息都用该密码加密；忘记密码需重新初始化；AutoDL 也无法解密。
 2. **授权网盘**：阿里云盘扫码；夸克网盘需从浏览器 Cookie 复制；百度网盘需企业认证创建应用（官方已不推荐）；OSS 支持阿里云 OSS、腾讯 COS、MinIO、S3 兼容协议。
 3. **浏览/上传/下载**：下载固定落到实例 `/root/autodl-tmp`，可自行移动；支持多任务排队；传输速度一般 5~20MB/s。
 4. **自动授权**：控制台 → 设置 → 托管授权信息，后续新实例自动使用，不用每个实例重复授权。
 
 **注意**：
+
 - 超过 10GB 的大文件上传前要算 Hash，可能等几十秒到几分钟；无卡模式算得更慢。
 - 阿里云盘 2024 年 7 月起限制三方应用，需购买三方权益包才有好速度；夸克需会员；百度需企业认证。
 - 百度上传只能到「我的应用数据/apps」目录，单文件大小受会员等级限制。
@@ -45,6 +49,7 @@ JupyterLab 的工作目录是 `/root`，所以能直接看到 `autodl-tmp`、`au
 
 ### Q4 SCP 怎么传文件和文件夹？
 **A**：命令在**本地机器**执行，不是实例内。先复制实例 SSH 指令，例如 `ssh -p 35394 root@region-1.autodl.com`。
+
 ```bash
 # 本地 → 实例（参数是 -rP，不是 -rp）
 scp -rP 35394 ./local_folder root@region-1.autodl.com:/root/autodl-tmp
@@ -52,9 +57,11 @@ scp -rP 35394 ./local_folder root@region-1.autodl.com:/root/autodl-tmp
 # 实例 → 本地
 scp -rP 35394 root@region-1.autodl.com:/root/autodl-tmp/result ./local_result
 ```
+
 Windows 默认没有 SSH 客户端，推荐 Cmder（免安装）或安装 Git Bash。
 
 **小文件多时 SCP 很慢**，用 tar 流：
+
 ```bash
 # 本地执行：把当前目录所有文件打包流式传到实例数据盘
 cd <要拷贝的目录>
@@ -63,12 +70,14 @@ tar cf - * | ssh -p 35394 root@region-1.autodl.com "cd /root/autodl-tmp && tar x
 
 ### Q5 文件存储怎么用？有什么坑？
 **A**：控制台 → 文件存储 → 初始化对应地区；该地区实例开机后自动挂载到 `/root/autodl-fs`；已开机实例需重新开关机。
+
 - **计费**：20GB 以下免费；超出部分 ¥0.01/GB/日；按当日最大容量计费，次日凌晨扣费；单用户默认总容量 200GB。
 - **优势**：同地区实例共享、多副本可靠、不受实例释放影响。
 - **劣势**：IO 一般，不适合训练时直接读大量小文件。
 - **推荐姿势**：重要数据/代码放文件存储；训练前把数据拷贝到本地数据盘，从本地盘读，兼顾安全、共享和性能。
 
 **常见问题**：
+
 - 未挂载：检查地区是否支持、是否初始化、实例是否在初始化前开机（重开关机）、控制台账号设置里的挂载状态、子账号权限。
 - 缓存/垃圾桶占空间：控制台 → 文件存储 → 展开更多信息 → 清理上传缓存；或终端进 `/root/autodl-fs` 用 `ls -alh` 找隐藏文件后 `rm`。
 - 空间够却报「磁盘已满」：文件存储 **inode 上限 20 万**，小文件太多会报满；建议压缩后存，小文件放数据盘。
@@ -76,6 +85,7 @@ tar cf - * | ssh -p 35394 root@region-1.autodl.com "cd /root/autodl-tmp && tar x
 
 ### Q6 数据盘扩容怎么计费？
 **A**：默认 50GB 免费；租用时选可扩容主机，租用后可扩/缩容。付费部分约 **¥0.0066/日/GB（会员价，以网站现价为准）**。
+
 - 按量计费实例：按当天使用的**最高容量**在 24 点计费，**无论当天是否关机**，直到释放或缩容到付费容量为 0。
 - 包年包月实例：租用时按选择大小计入总费用；到期后若有付费数据盘，按按量规则每日计费，无论是否开机。
 - 不再需要时在「更多」→「缩容数据盘」。
@@ -88,6 +98,7 @@ tar cf - * | ssh -p 35394 root@region-1.autodl.com "cd /root/autodl-tmp && tar x
 
 ### Q9 压缩/解压怎么选？
 **A**：**优先 `.tar`（只打包不压缩）**，因为图片/视频等大多无法进一步压缩，打包/解压最快、最省资源。
+
 ```bash
 # tar 打包/解包
 tar -cf data.tar path/to/dir
@@ -106,16 +117,20 @@ curl -L -o /usr/bin/arc http://autodl-public.ks3-cn-beijing.ksyun.com/tool/arc &
 arc compress data.zip path/to/dir
 arc decompress data.zip /root/autodl-tmp
 ```
+
 个别 zip 用 `unzip`/`arc` 都失败时，可 `apt-get install -y fastjar && jar xvf xxx.zip`。rar 在 Linux 下不常用，不推荐。
 
 ## 实战示例：把本地 20GB 数据集放到实例数据盘
 **方案 A（推荐，稳定）**：本地先把数据集上传到阿里云盘/OSS → 实例 AutoPanel 下载（固定到 `/root/autodl-tmp`）→ 解压到项目目录。
 **方案 B（本地和实例网络好）**：用 tar 流，避免大量小文件拖慢 SCP：
+
 ```bash
 cd /data/my_dataset
 tar cf - * | ssh -p 35394 root@region-1.autodl.com "cd /root/autodl-tmp/my_dataset && tar xf -"
 ```
+
 **验证**：
+
 ```bash
 cd /root/autodl-tmp/my_dataset
 du -sh .
@@ -123,6 +138,7 @@ find . -type f | wc -l
 ```
 
 ## 参考表：存储方式对比
+
 | 方式 | 容量/费用 | 可靠性 | IO | 共享 | 适合 |
 |---|---|---|---|---|---|
 | 系统盘 | 30GB 免费 | 本地盘，无冗余 | 高 | 否 | 代码、小依赖 |

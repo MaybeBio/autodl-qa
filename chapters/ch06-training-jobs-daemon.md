@@ -13,6 +13,7 @@
 
 ### Q2 screen 怎么用？
 **A**：
+
 ```bash
 apt-get update && apt-get install -y screen
 
@@ -29,11 +30,13 @@ screen -r <会话名/PID>  # 恢复会话
 echo "defencoding GBK" >> ~/.screenrc
 echo "encoding UTF-8 GBK" >> ~/.screenrc
 ```
+
 tmux 也可用：`apt-get install -y tmux`。
 
 ### Q3 JupyterLab 终端算守护进程吗？
 **A**：算。只要 JupyterLab 不重启（几乎不会），终端就一直运行，本地断网、关机都不影响。关闭终端 tab 后可在左侧栏找回，打开时按回车即可。
 **强烈建议**长任务重定向日志，防止断网后中间日志丢失：
+
 ```bash
 python xxx.py > train.log 2>&1
 tail -f train.log
@@ -41,6 +44,7 @@ tail -f train.log
 
 ### Q4 日志怎么保存和实时查看？
 **A**：
+
 ```bash
 # 标准输出+错误输出都写入 train.log
 python train.py > train.log 2>&1
@@ -51,10 +55,12 @@ tail -f train.log
 # 后台运行（可选再配合 nohup）
 python train.py > train.log 2>&1 &
 ```
+
 JupyterLab 的 Notebook 断网后日志不更新时，用「日志控制台」查看。
 
 ### Q5 训练完怎么自动关机？
 **A**：用 `shutdown`（建议完整路径 `/usr/bin/shutdown`）：
+
 ```bash
 # 不管前一条成功与否都关机
 python train.py; /usr/bin/shutdown
@@ -62,21 +68,26 @@ python train.py; /usr/bin/shutdown
 # 前一条成功才关机
 python train.py && /usr/bin/shutdown
 ```
+
 Python 内：
+
 ```python
 import os
 os.system("/usr/bin/shutdown")
 ```
+
 **注意**：自动关机后标准输出中的日志不再可见，先确保日志已写入文件。
 
 ### Q6 多机多卡并行支持吗？
 **A**：**不推荐/不再支持开通内网 IP 做多机多卡并行**。除 A100 等少数卡外，多数 GPU 没有 IB 网络和 NVLink，多机并行效率远低于单机多卡。
+
 - 计算需求单机多卡能满足 → 同一实例租多卡，关机后用「升降配置」改 GPU 数量。
 - 确实需要多机多卡 → 联系客服确认方案。
 
 ### Q7 TensorBoard 怎么用？
 **A**：实例已内置 TensorBoard。把 event 文件保存到 `/root/tf-logs/`（或拷贝到该路径），开机后在 AutoPanel 里打开 TensorBoard。
 换其他日志目录：
+
 ```bash
 # 结束默认 TensorBoard
 ps -ef | grep tensorboard | awk '{print $2}' | xargs kill -9
@@ -84,28 +95,38 @@ ps -ef | grep tensorboard | awk '{print $2}' | xargs kill -9
 # 启动新的，端口 6007
 tensorboard --port 6007 --logdir /path/to/your/tf-logs/direction
 ```
+
 启动后在 AutoPanel 重新访问。
 
 ### Q8 Visdom 怎么用？
 **A**：两种方式：
+
 1. **SSH 隧道**：实例内启动 Visdom（默认 8097），本地执行：
-```bash
-ssh -CNgv -L 8097:127.0.0.1:8097 root@region-1.autodl.com -p 37881
-```
+
+   ```bash
+   ssh -CNgv -L 8097:127.0.0.1:8097 root@region-1.autodl.com -p 37881
+   ```
+
 本地浏览器访问 `127.0.0.1:8097`。
+
 2. **自定义服务**：把 Visdom 启动在 6006：
-```bash
-pip install visdom          # 未安装时
-visdom -port 6006
-```
+
+   ```bash
+   pip install visdom          # 未安装时
+   visdom -port 6006
+   ```
+
 客户端需改端口：
+
 ```python
 vis = Visdom(server='http://localhost', port='6006', env='main')
 ```
+
 然后从「自定义服务」入口访问。
 
 ### Q9 MPI 怎么装和验证？
 **A**：**Ubuntu 20.04 可用，22.04 会 hang，选 20.04 镜像**。不要安装 openmpi（有问题），用 mpich：
+
 ```bash
 apt update && apt-get install mpich
 mpirun -n 2 ls                 # 简单验证
@@ -117,11 +138,14 @@ mpirun -n 1 /root/a.out        # a.out 不在 PATH，用绝对路径
 
 ### Q10 一个端口怎么暴露多个服务？
 **A**：平台自定义服务只支持暴露一个端口。可在 6006 启一个轻量路由转发程序，按路径转发到多个内部服务：
+
 ```bash
 wget https://autodl-public.ks3-cn-beijing.ksyuncs.com/tool/api-proxy/proxy_in_instance
 chmod +x proxy_in_instance
 ```
+
 同目录写 `config.yaml`：
+
 ```yaml
 proxies:
   - host_and_port: http://127.0.0.1:2000
@@ -129,10 +153,12 @@ proxies:
   - host_and_port: http://127.0.0.1:3000
     route_path: /v2/*
 ```
+
 启动 `./proxy_in_instance`，从 6006 访问，`/v1/*` 和 `/v2/*` 分别转发。
 
 ### Q11 怎么把训练进度发到微信？
 **A**：绑定微信并获取开发者 Token（控制台 → 账号安全）。每日最多 50 条，每分钟最多 5 条。
+
 ```python
 import requests
 headers = {"Authorization": "获取到的Token"}
@@ -149,6 +175,7 @@ print(resp.content.decode())
 ```
 
 ## 实战示例：一条命令完成「守护 + 日志 + 完成后关机 + 微信通知」
+
 ```bash
 # 在 JupyterLab 终端或 screen 会话中执行
 screen -S train
@@ -164,9 +191,11 @@ requests.post(
 PY
 /usr/bin/shutdown
 ```
+
 恢复会话看日志：`screen -r train` 或 `tail -f train.log`。
 
 ## 参考表：守护/监控方式
+
 | 需求 | 方式 | 关键命令 |
 |---|---|---|
 | 防 SSH 断线 | screen/tmux | `screen -S name`；`Ctrl+A, D`；`screen -r name` |

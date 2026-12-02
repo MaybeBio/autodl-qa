@@ -10,6 +10,7 @@
 
 ### Q1 平台内置了哪些框架版本？
 **A**（官方镜像表，节选）：
+
 | 框架 | 版本 | Python | CUDA |
 |---|---|---|---|
 | PyTorch | 1.1.0 | 3.7 | 10.0 |
@@ -39,6 +40,7 @@
 
 ### Q2 推荐的环境配置姿势是什么？
 **A**：按优先级：
+
 1. **平台镜像里有需要的框架版本** → 直接用内置镜像。
 2. 没有合适框架版本 → 查框架需要的 CUDA 版本（如 PyTorch 1.9.0 需要 CUDA 11.1），选对应 CUDA 的 **Miniconda 镜像**，在容器内装框架，免去装 cudatoolkit。
 3. 以上都不满足 → 随便选一个 Miniconda 镜像，开机后自装框架、CUDA、甚至其他 Python 版本。
@@ -47,16 +49,19 @@
 
 ### Q3 怎么创建其他版本的 Python 环境？
 **A**：所有镜像都带 Miniconda（路径 `/root/miniconda3`）：
+
 ```bash
 conda create -n my-env python=3.7
 conda init bash && source /root/.bashrc
 conda activate my-env
 python --version
 ```
+
 TF 1.14 等必须 Python 3.6/3.7 的场景，用 Miniconda 建虚拟环境即可。
 
 ### Q4 怎么安装 PyTorch / TensorFlow？
 **A**：
+
 ```bash
 # PyTorch：从官网 previous-versions 找版本，推荐 pip
 pip install torch==2.4.1 torchvision==0.19.1 torchaudio==2.4.1
@@ -64,8 +69,10 @@ pip install torch==2.4.1 torchvision==0.19.1 torchaudio==2.4.1
 # TensorFlow：从官网找对应 whl
 pip install https://storage.googleapis.com/tensorflow/linux/gpu/tensorflow_gpu-2.6.0-cp38-cp38-manylinux2010_x86_64.whl
 ```
+
 **重要**：Torch 官方的 conda 安装命令在国内常装成 **CPU 版**（有 bug）；推荐 pip，并且**去掉 `-f` / `--index-url` 参数**，这样走国内 pip 源，速度更快。
 验证 GPU 版：
+
 ```python
 import torch
 print(torch.__version__)        # 版本号带 cu 才是 CUDA 版
@@ -75,23 +82,28 @@ print(torch.cuda.is_available())
 ### Q5 需要单独安装 CUDA/cuDNN 吗？
 **A**：没有二次编译需求时**不需要**。框架内置编译好的 CUDA，框架版本与 CUDA 版本对应，只需关注框架版本。
 查询镜像自带的 CUDA/cuDNN：
+
 ```bash
 ldconfig -p | grep cuda      # 输出 .so 后数字即版本，如 libnvrtc.so.11.0
 ldconfig -p | grep cudnn
 conda list | grep cudatoolkit
 conda list | grep cudnn
 ```
+
 注意：`nvidia-smi` 显示的 CUDA Version 只是驱动支持的**最高** CUDA 版本，不代表实例装的就是该版本。
 
 ### Q6 怎么安装其他版本的 CUDA/cuDNN？
 **A**：
 **方法一：conda（简单，一般无头文件）**
+
 ```bash
 conda install cudatoolkit==11.3
 conda install cudnn==8.2
 conda search cudatoolkit        # 不知道版本时搜索
 ```
+
 **方法二：官方安装包（需要编译/头文件时）**
+
 ```bash
 # CUDA：https://developer.nvidia.com/cuda-toolkit-archive
 chmod +x cuda_xxx.run
@@ -104,19 +116,23 @@ chmod +x cuda/lib64/* && mv cuda/lib64/* /usr/local/cuda/lib64/
 echo "export LD_LIBRARY_PATH=/usr/local/cuda/lib64/:${LD_LIBRARY_PATH}" >> ~/.bashrc
 source ~/.bashrc && ldconfig
 ```
+
 默认镜像内置原生 CUDA/cuDNN；自己装了 conda cudatoolkit 后，一般优先使用 conda 中的版本。
 
 ### Q7 怎么让 JupyterLab 用新建的 conda 环境？
 **A**：
+
 ```bash
 conda activate tf
 conda install ipykernel
 ipython kernel install --user --name=tf
 ```
+
 之后新建 Notebook 时可选 `tf` kernel；已有 Notebook 在 Kernel 菜单里切换。
 
 ### Q8 怎么把 conda 环境装到数据盘？
 **A**：系统盘只有 30GB，环境大时放数据盘：
+
 ```bash
 mkdir -p /root/autodl-tmp/conda/pkgs
 conda config --add pkgs_dirs /root/autodl-tmp/conda/pkgs
@@ -124,12 +140,14 @@ mkdir -p /root/autodl-tmp/conda/envs
 conda config --add envs_dirs /root/autodl-tmp/conda/envs
 cat /root/.condarc             # 确认路径已写入
 ```
+
 取消：编辑 `/root/.condarc` 删除对应行。
 清理环境：`conda deactivate` → `conda remove -n tf --all`；清理缓存：`conda clean -y --all`。
 
 ### Q9 pip/conda 下载慢怎么办？
 **A**：使用国内源加速；网络高峰某个源慢时切换其他源（阿里云源高峰可能限速）。网页上修改源后直接确定，无需重启实例；也可以在命令中直接指定源。
 系统依赖用 apt：
+
 ```bash
 apt-get update                          # 一次即可
 apt-get install -y zip
@@ -138,6 +156,7 @@ apt-cache search xxxx                   # 不知道包名时搜索
 
 ### Q10 HuggingFace 模型占满系统盘怎么办？
 **A**：默认缓存在 `/root/.cache`。重定向到数据盘：
+
 ```bash
 export HF_HOME=/root/autodl-tmp/cache/
 # 或在 Python 中
@@ -146,6 +165,7 @@ os.environ['HF_HOME'] = '/root/autodl-tmp/cache/'
 ```
 
 ## 实战示例：构建 TensorFlow 1.15 环境并注册 Jupyter kernel
+
 ```bash
 # 1. 选 Miniconda + CUDA 11.4 镜像（TF 1.15.5 对应 CUDA 11.4）
 conda create -n tf python=3.7
@@ -169,6 +189,7 @@ ipython kernel install --user --name=tf
 ```
 
 ## 参考表：环境相关路径
+
 | 内容 | 路径/命令 |
 |---|---|
 | Miniconda | `/root/miniconda3` |

@@ -10,6 +10,7 @@
 
 ### Q1 系统盘空间不足怎么清理？
 **A**：先看占用，再删可删项：
+
 ```bash
 source ~/.bashrc                               # 查看系统盘/数据盘使用
 
@@ -24,49 +25,64 @@ ls -alh                                        # 看文件大小（文件夹大�
 du -sh <目录>                                   # 递归统计文件夹
 rm -rf <确认无用的目录>
 ```
+
 不占系统盘的特殊目录：`/root/autodl-tmp`、`/root/autodl-nas`、`/root/autodl-pub`、`/root/autodl-fs`。
 **数据盘清理**：`cd /root/autodl-tmp` 后重复上述步骤；常见元凶是 `/root/autodl-tmp/.Trash-0`。
 **全部清理**：系统盘用「重置系统」；数据盘 `rm -rf /root/autodl-tmp/*`（隐藏文件 `.xxx` 不会删）。
 
 ### Q2 JupyterLab 打不开怎么办？
 **A**：按三种原因排查：
+
 1. **依赖被动升级/降级**：SSH 登录后执行 `jupyter-lab`，若报错则重装：
-```bash
-pip uninstall jupyterlab
-pip install jupyterlab
-```
+
+   ```bash
+   pip uninstall jupyterlab
+   pip install jupyterlab
+   ```
+
 `pip` 不存在先 `conda install pip`；`conda` 不存在可能删了 miniconda，最简单是「重置系统」。
+
 2. **网络/VPN**：能看到图标但页面空白 → 关闭 VPN 测试；或把 VPN 设为直连/PAC 模式（不要全局模式）；浏览器 F12 → Network → 勾选 Disable cache 后刷新；换浏览器。
 3. **校园网端口限制**：切换非校园网（如手机热点）。
 
 ### Q3 代码调不到 GPU 怎么办？
 **A**：先 `nvidia-smi` 看显存和利用率：
+
 1. **显存无占用** → 可能装了 CPU 版框架：
-```python
-import torch
-print(torch.__version__)          # 带 cu 才是 CUDA 版
-```
+
+   ```python
+   import torch
+   print(torch.__version__)          # 带 cu 才是 CUDA 版
+   ```
+
 TensorFlow：`tf.sysconfig.get_build_info()["cuda_version"]`。
+
 2. **显存占用、利用率波动** → 正常用 GPU，可优化利用率。
 3. **显存占用、利用率一直 0**：
    - 安培卡（30 系、A40/A100/A5000 等）需要 CUDA 11.x 框架。
    - 代码未真正用 GPU（import 和建网络会分配显存）。用官方压测脚本验证：
-```bash
-wget http://autodl-public.ks3-cn-beijing.ksyun.com/debug/dp_res18.py
-python dp_res18.py
-```
+
+     ```bash
+     wget http://autodl-public.ks3-cn-beijing.ksyun.com/debug/dp_res18.py
+     python dp_res18.py
+     ```
+
 4. 进一步测：
-```python
-import torch
-torch.rand(1, device="cuda:0")
-```
+
+   ```python
+   import torch
+   torch.rand(1, device="cuda:0")
+   ```
+
 **常见报错**：
+
 - `no kernel image is available execution on the device` → 需要更高 CUDA 版本的框架。
 - `The NVIDIA driver on your system is too old` → 框架 CUDA 版本高于机器驱动，换更高版本机器。
 - 使用 Torch 官方 conda 命令在国内易装成 CPU 版（有 bug）；推荐 pip 并去掉 `-f`。
 
 ### Q4 显存没有释放怎么办？
 **A**：程序关了但 `nvidia-smi` 还有显存占用 → 有残留进程：
+
 ```bash
 ps -ef                                                    # 找 PID/PPID/CMD
 kill -9 <PID> [<PID> ...]
@@ -74,16 +90,19 @@ kill -9 <PID> [<PID> ...]
 ps -ef | grep train | awk '{print $2}' | xargs kill -9
 nvidia-smi                                                # 确认显存已释放
 ```
+
 `No such process` 错误可忽略（grep 自身进程）。也可用 `nvidia-smi` 的 Processes 列表找 PID。
 
 ### Q5 程序卡住没有输出怎么办？
 **A**：
+
 1. `top` 和 `nvidia-smi` 看 CPU/GPU：CPU 100% 且 GPU 无占用 → 大概率卡在 GPU 调用（见 Q3）。
 2. 在关键代码行加 print，定位卡在哪一行。
 3. 根据代码行搜索/排查，**不要不看代码只猜**。
 
 ### Q6 爆显存（CUDA OOM）怎么办？
 **A**：
+
 1. 设 `batch size=1` 逐步增大，观察多大 bs 时 OOM，再决定升配多卡还是换更大显存的卡。
 2. 第一次不 OOM、再次运行 OOM → 先 `nvidia-smi` 看是否有残留进程，有就杀掉（见 Q4）。
 3. 没有残留但仍 OOM → 程序特性导致，计算过程中显存需求超过上限。
@@ -93,6 +112,7 @@ nvidia-smi                                                # 确认显存已释�
 
 ### Q8 主机的空闲 GPU 不足怎么办？
 **A**：
+
 1. 无卡模式开机，先把重要数据下载/备份。
 2. 迁移实例（同地区克隆）。
 3. 等该主机 GPU 释放。
@@ -100,11 +120,14 @@ nvidia-smi                                                # 确认显存已释�
 
 ### Q9 SSH / VSCode / PyCharm 连不上怎么办？
 **A**：
+
 1. **先验证基础 SSH**：本地 PowerShell/Terminal 执行完整 SSH 指令。
    - `REMOTE HOST IDENTIFICATION HAS CHANGED` → 换镜像/重置后指纹变化，删 `known_hosts`：
-```bash
-rm ~/.ssh/known_hosts          # Windows: C:\Users\{user}\.ssh\known_hosts
-```
+
+     ```bash
+     rm ~/.ssh/known_hosts          # Windows: C:\Users\{user}\.ssh\known_hosts
+     ```
+
    - `Bad owner or permissions` → Windows 把 `config` 设只读或删除；私钥同理；Linux/Mac `chmod 600`。
 2. **VSCode**：同地区多实例 host 相同端口不同，config 别名冲突 → 删除/编辑 `C:\Users\USER\.ssh\config`，改 Host 别名重连。
 3. **VSCode 特定报错**：Extensions → Remote-SSH → Extension Settings → Config File 填报错中的 config 路径。
@@ -115,6 +138,7 @@ rm ~/.ssh/known_hosts          # Windows: C:\Users\{user}\.ssh\known_hosts
 
 ### Q11 文件存储没有挂载怎么办？
 **A**：依次检查：
+
 1. 该地区实例是否支持文件存储；
 2. 文件存储界面该地区是否初始化；
 3. 实例是否在初始化前开机 → 重开关机；
@@ -124,6 +148,7 @@ rm ~/.ssh/known_hosts          # Windows: C:\Users\{user}\.ssh\known_hosts
 
 ### Q12 SD WebUI 作图内存持续增长怎么办？
 **A**：使用 tcmalloc：
+
 ```bash
 apt install libgoogle-perftools-dev
 ldconfig -p | grep libtcmalloc.so.4         # 确认库存在
@@ -133,6 +158,7 @@ python launch.py --port 6006                 # 以你的启动命令为准
 
 ### Q13 实例意外宕机/数据丢失怎么办？
 **A**：先看实例状态：
+
 - 状态「已关机-意外宕机」且无法开机 → 联系客服，按宕机时长赔偿（24 小时封顶）。
 - 数据损坏丢失 → 平台赔偿该实例历史消费费用，但**本地盘不承诺可靠性**，重要数据要备份。
 - 程序 OOM 导致的宕机、显存/内存未释放等**不在赔偿范围**。
@@ -142,6 +168,7 @@ python launch.py --port 6006                 # 以你的启动命令为准
 **A**：不会。但断网期间日志可能不更新，用「日志控制台」查看；长任务务必重定向日志到文件。
 
 ## 实战示例：5 分钟定位「训练变慢」
+
 ```bash
 # 1. GPU 利用率
 nvidia-smi -l 1
@@ -167,6 +194,7 @@ PY
 ```
 
 ## 参考表：症状 → 首查命令
+
 | 症状 | 首查 | 典型原因 |
 |---|---|---|
 | 磁盘满 | `du -sh`、`source ~/.bashrc` | conda pkgs、Trash、.cache、HF 缓存 |

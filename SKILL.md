@@ -56,6 +56,7 @@ description: "AutoDL GPU 算力租赁平台问答手册（来自官方帮助文�
 
 ### 排障顺序
 磁盘 `du -sh` → GPU `nvidia-smi` → CPU/内存 `top`/实例监控 → 进程 `ps -ef` → 网络（VPN/校园网/known_hosts/config 别名）。
+
 - GPU 利用率 0：查 CPU 版框架、CUDA 版本、代码是否真用 GPU。
 - 显存不释放：`ps -ef` 找 PID → `kill -9`。
 - Killed：内存超配额，升配。

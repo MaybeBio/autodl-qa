@@ -18,6 +18,7 @@
 
 ### Q3 GPU 按架构怎么分类？各自适合什么？
 **A**：
+
 1. **Pascal（TitanXp、GTX 10 系、P40）**：缺低精度硬件加速，单精度中等，价格便宜，适合练手小模型（Cifar10）或调试代码。
 2. **Volta/Turing（2080Ti、V100）**：有 TensorCore，支持 int8/float16 加速，单精度提升不大；建议开混合精度，通常可获 2 倍以上加速。
 3. **Ampere（30 系、A40、A100）**：第三代 TensorCore，支持 TensorFloat32，可直接加速单精度训练（PyTorch 默认开启）；仍建议用 float16 半精度获得更明显提升。
@@ -28,6 +29,7 @@
 
 ### Q4 GPU 数量怎么选？
 **A**：一般按「一次训练 24 小时内完成」倒推：
+
 - **1 卡**：数据集较小的任务，如 Pascal VOC。
 - **2 卡**：同单卡，但可一次跑两组参数或扩大 batch size。
 - **4 卡**：中等数据集，如 MS COCO。
@@ -38,6 +40,7 @@
 
 ### Q5 显存怎么选？
 **A**：先看模型和 batch size 需要多少显存，再选卡：
+
 - 24GB：3090、A5000、4090、P40。
 - 48GB：A40、4090-48G（特定规格）。
 - 40/80GB：A100 SXM4。
@@ -51,11 +54,13 @@
 
 ### Q7 训练很慢，怎么判断瓶颈？
 **A**：
+
 1. **先看 GPU 利用率**：`nvidia-smi -l 1`。利用率为 0 → 优先检查代码是否用了 GPU；已 90%+ → 考虑多卡或更高算力 GPU。
 2. **再看 CPU 利用率**：控制台 → 容器实例 → 实例监控。假设实例 5 核，CPU 接近 500% 说明 CPU 是瓶颈，可迁移到更多核主机或升配；远不到 500% 说明代码没压榨出 CPU，调整 DataLoader 的 `num_workers`（经验值略小于核心数，实测不同值）。
 3. **最后查代码**：迭代中做无关操作（频繁保存测试图片）、频繁保存模型、框架写法等。
 
 **四种任务画像**：
+
 - 小模型 + 简单预处理（LeNet/MNIST）：优化余地小，用一般 GPU 即可，GPU 利用率低但平稳。
 - 小模型 + 复杂预处理（ResNet18/ImageNet）：CPU 预处理是瓶颈，选好 CPU + 一般 GPU，GPU 利用率波动大、峰值高。
 - 大模型 + 简单预处理：GPU 利用率高且稳，对磁盘要求高。
@@ -63,6 +68,7 @@
 
 ### Q8 有哪些常见的“假瓶颈”？
 **A**：
+
 - **NumPy 版本问题**：Intel CPU 上装了 OpenBLAS 版 NumPy 而不是 MKL 版，矩阵计算可能慢几倍；表现为 CPU 所有核心跑满、升配仍跑满、GPU 利用率低。修复：`pip uninstall numpy`（或 `conda uninstall numpy`）→ `echo "" > /root/.condarc` 删除国内 conda 源 → `conda install numpy`，确认输出带 MKL。
 - **PyTorch 线程数问题**：同实例多卡分别跑多个实验时，每个进程默认创建与核数相同的线程，线程调度拖慢计算。用 `torch.set_num_threads(N)` 限制单进程线程数。
 - **DataParallel vs DistributedDataParallel**：单机多卡优先 DDP，官方称其性能和扩展性更好。
@@ -71,13 +77,16 @@
 
 ### Q9 计算精度异常怎么办？
 **A**：Ampere 架构引入 TF32，PyTorch 等框架会自动启用。TF32 可理解为“FP16 的精度、FP32 的表示范围”，性能更强但精度可能更差；权重里有较大异常数值时误差会明显。禁用方法：
+
 ```python
 torch.backends.cuda.matmul.allow_tf32 = False   # 禁止矩阵乘法使用 TF32
 torch.backends.cudnn.allow_tf32 = False         # 禁止卷积使用 TF32
 ```
+
 一般 TF32 够用，只有精度敏感场景才关闭。
 
 ## 实战示例：用 batch size 找显存边界
+
 ```python
 import torch, gc
 model = MyModel().cuda()
@@ -93,9 +102,11 @@ for bs in [1, 2, 4, 8, 16, 32]:
         print("OOM at batch_size =", bs)
         torch.cuda.empty_cache(); gc.collect()
 ```
+
 找到能跑的最大 batch size 后，再判断是否需要换 48GB/80GB 卡或上多卡。
 
 ## 参考表：平台 GPU 型号（官方文档数据）
+
 | 型号 | 显存 | FP32 | FP16 | 说明 |
 |---|---|---|---|---|
 | Tesla P40 | 24GB | 11.76T | 11.76T | 老 Pascal，大显存，适合 CUDA 11.x 之前 |

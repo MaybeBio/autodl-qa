@@ -10,22 +10,28 @@
 
 ### Q1 API 怎么鉴权？
 **A**：控制台 → 账号 → 设置 → 开发者 Token。请求头：
+
 ```
 Authorization: <你的token>
 ```
+
 服务端 HOST：`https://api.autodl.com`。Token 不要硬编码进公开仓库。
 
 ### Q2 怎么查账户余额？
 **A**：
+
 ```bash
 POST /api/v1/dev/wallet/balance
 ```
+
 请求参数无。响应：
+
 | 字段 | 含义 |
 |---|---|
 | `assets` | 当前余额，除以 1000 等于元 |
 | `accumulate` | 累计消费，除以 1000 等于元 |
 | `voucher_balance` | 代金券可用余额，除以 1000 等于元 |
+
 ```python
 import requests
 headers = {"Authorization": "你的token"}
@@ -38,10 +44,13 @@ print(resp.content.decode())
 
 ### Q4 怎么用 API 创建 Pro 实例？
 **A**：
+
 ```text
 POST /api/v1/dev/instance/pro/create
 ```
+
 关键 Body：
+
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | `data_center_list` | 否 | 地区列表，如 `["westDC3","beijingDC2"]` |
@@ -56,6 +65,7 @@ POST /api/v1/dev/instance/pro/create
 
 ### Q5 Pro 实例的规格 ID 有哪些？
 **A**：
+
 | 网页 GPU 型号 | 规格名称 | API `gpu_spec_uuid` |
 |---|---|---|
 | H800-80G | 通用型 | `h800` |
@@ -68,6 +78,7 @@ POST /api/v1/dev/instance/pro/create
 
 ### Q6 Pro 实例生命周期有哪些接口？
 **A**：
+
 | 操作 | 方法 | 路径 |
 |---|---|---|
 | 创建 | POST | `/api/v1/dev/instance/pro/create` |
@@ -84,6 +95,7 @@ POST /api/v1/dev/instance/pro/create
 
 ### Q7 公共基础镜像 UUID 有哪些？
 **A**（节选）：
+
 | 镜像 UUID | 框架 |
 |---|---|
 | `base-image-12be412037` | PyTorch cuda11.1 py38 torch1.9.0 |
@@ -104,10 +116,12 @@ POST /api/v1/dev/instance/pro/create
 
 ### Q8 弹性部署 API（ESD）怎么用？
 **A**：需**企业认证**。核心概念：
+
 - 部署类型：`ReplicaSet`（固定副本）、`Job`（任务型，可设并发）、`Container`（单容器）。
 - 容器模板 `container_template` 指定地区、GPU 型号、卡数、CUDA 范围、CPU/内存范围、价格范围、镜像、启动命令。
 
 主要接口：
+
 | 操作 | 方法 | 路径 |
 |---|---|---|
 | 获取私有镜像 | POST | `/api/v1/dev/image/private/list` |
@@ -126,6 +140,7 @@ POST /api/v1/dev/instance/pro/create
 
 ### Q9 ESD 创建部署的关键字段怎么填？
 **A**：
+
 ```json
 {
   "name": "api自动创建",
@@ -149,6 +164,7 @@ POST /api/v1/dev/instance/pro/create
   }
 }
 ```
+
 - `price_from/to` 单位为「元 ×1000」，0.1 元填 100。
 - `cuda_v_from/to` 用整数表示版本，如 113 = 11.3。
 - Job 类型需 `replica_num` + `parallelism_num`。
@@ -156,6 +172,7 @@ POST /api/v1/dev/instance/pro/create
 - `cmd_before_shutdown` 在停止容器前执行，超时 5 秒。
 
 ## 实战示例：Python 创建 Pro 实例并轮询到 running
+
 ```python
 import time, requests
 
@@ -200,6 +217,7 @@ print(info["ssh_command"], info["root_password"])
 ```
 
 ## 参考表：认证与产品能力
+
 | 产品 | API | 认证要求 | 计费方式 |
 |---|---|---|---|
 | 容器实例 | 无 | — | 按量/包月 |
