@@ -33,6 +33,15 @@ git clone https://github.com/MaybeBio/autodl-qa.git ~/.claude/skills/autodl-qa
 - 训练跑完怎么自动关机？
 - 4090 上 GPU 利用率一直是 0 怎么办？
 
+> Best practice -> `monitor skill监控+抢卡，QA skill快速上手查询，实操skill进行执行`，实时监控，即时复盘
+> 
+> 搭配agent实操skill使用：
+> - https://github.com/Dushiqi1987/codex-remote-Skill
+> - https://github.com/grenbel/autodl-autogpu
+> - https://github.com/LLYG0102/codex-autodl-remote-skill
+> - https://github.com/handsomeZR-netizen/autodl-experiment-skill
+> - https://github.com/Hanyuyuan6/remote-gpu-trainer  
+
 ## 许可
 
 MIT
